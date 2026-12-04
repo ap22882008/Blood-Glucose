@@ -1,0 +1,1348 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>國中生物互動模擬器：人體血糖的恆定機制</title>
+    <!-- 載入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 載入 Google Fonts (Noto Sans TC) -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #f0f4f8;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* 自訂滾動條 */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #e2e8f0;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #94a3b8;
+            border-radius: 4px;
+        }
+        /* 按鈕點擊彈跳質感 */
+        .btn-action {
+            transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 4px 0 rgba(0, 0, 0, 0.15);
+        }
+        .btn-action:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.15);
+        }
+        /* 警告閃爍動畫 */
+        @keyframes pulse-border {
+            0%, 100% { border-color: rgba(239, 68, 68, 0.4); }
+            50% { border-color: rgba(239, 68, 68, 1); }
+        }
+        .alert-pulse {
+            animation: pulse-border 1.2s infinite;
+        }
+        /* 步驟高亮樣式 */
+        .step-card {
+            transition: all 0.3s ease;
+        }
+        .step-active {
+            background-color: #eff6ff;
+            border-color: #3b82f6;
+            transform: scale(1.02);
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.15);
+        }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+    <!-- 1. 頂部標題與狀態列 -->
+    <header class="bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 text-white shadow-lg sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="bg-blue-500/20 p-2 rounded-xl border border-blue-400/30">
+                    <!-- 分子/科學圖示 SVG -->
+                    <svg class="w-7 h-7 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polygon points="12 2 19 6 19 14 12 18 5 14 5 6 12 2"></polygon>
+                        <circle cx="12" cy="10" r="2.5" fill="currentColor"></circle>
+                        <line x1="12" y1="18" x2="12" y2="22"></line>
+                        <line x1="5" y1="14" x2="2" y2="16"></line>
+                        <line x1="19" y1="14" x2="22" y2="16"></line>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl md:text-2xl font-black tracking-wide text-white">
+                        國中生物互動模擬器：<span class="text-amber-400">人體血糖的恆定機制</span>
+                    </h1>
+                    <p class="text-xs text-blue-200 hidden sm:block">七年級上學期・第 6 章 生物體的恆定性（內分泌系統調節）</p>
+                </div>
+            </div>
+
+            <!-- 右側控制開關群 -->
+            <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
+                <!-- 教師解說模式開關 -->
+                <label class="flex items-center gap-2 bg-slate-800/90 hover:bg-slate-700/90 px-3 py-2 rounded-xl border border-slate-600 cursor-pointer transition">
+                    <input type="checkbox" id="teacherModeToggle" checked class="w-4 h-4 accent-amber-400 rounded cursor-pointer">
+                    <span class="text-xs sm:text-sm font-bold text-slate-100">教師解說提示</span>
+                </label>
+
+                <!-- 隨堂快問快答按鈕 -->
+                <button id="openQuizBtn" class="btn-action bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                    <span>隨堂快問快答</span>
+                </button>
+
+                <!-- 重置系統按鈕 -->
+                <button id="resetBtn" class="btn-action bg-slate-600 hover:bg-slate-500 text-white text-xs sm:text-sm font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                    </svg>
+                    <span>重置系統</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主內容區 -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-4 py-4 flex flex-col gap-4">
+
+        <!-- 2. 互動控制區（玩家操作按鈕） -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-3 sm:p-4">
+            <div class="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
+                <div class="flex items-center gap-2">
+                    <span class="bg-blue-100 text-blue-800 text-xs font-black px-2.5 py-1 rounded-lg uppercase tracking-wider">生理刺激操作</span>
+                    <span class="text-sm font-medium text-slate-600">點擊下方按鈕改變身體狀態，觀察胰島如何調節血糖：</span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 flex-1 lg:max-w-3xl">
+                    <!-- 按鈕 1：吃大餐（進食） -->
+                    <button id="btnEat" class="btn-action bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-white rounded-xl p-3 flex items-center justify-center gap-2.5 text-left">
+                        <span class="text-2xl">🍜</span>
+                        <div>
+                            <div class="font-black text-sm sm:text-base leading-tight">吃大餐（進食）</div>
+                            <div class="text-[11px] text-amber-100 font-medium">吃下魯肉飯＋珍奶 (血糖 ↑)</div>
+                        </div>
+                    </button>
+
+                    <!-- 按鈕 2：劇烈運動 / 飢餓消耗 -->
+                    <button id="btnExercise" class="btn-action bg-gradient-to-r from-sky-600 to-blue-600 hover:from-sky-500 hover:to-blue-500 text-white rounded-xl p-3 flex items-center justify-center gap-2.5 text-left">
+                        <span class="text-2xl">🏃</span>
+                        <div>
+                            <div class="font-black text-sm sm:text-base leading-tight">劇烈運動 / 飢餓</div>
+                            <div class="text-[11px] text-sky-100 font-medium">跑操場 800 公尺 (血糖 ↓)</div>
+                        </div>
+                    </button>
+
+                    <!-- 按鈕 3：緊急狀況（注射/分泌腎上腺素） -->
+                    <button id="btnAdrenaline" class="btn-action bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 text-white rounded-xl p-3 flex items-center justify-center gap-2.5 text-left">
+                        <span class="text-2xl">⚡</span>
+                        <div>
+                            <div class="font-black text-sm sm:text-base leading-tight">緊張 / 腎上腺素</div>
+                            <div class="text-[11px] text-rose-100 font-medium">緊急分解肝糖 (血糖急速 ↑)</div>
+                        </div>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 中間核心視覺區：左側動畫模擬器 + 右側即時血糖儀表與折線圖 -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+
+            <!-- 4. 視覺化生理機制動畫區 (佔 7 欄) -->
+            <section class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 p-3 sm:p-4 flex flex-col">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                    <h2 class="font-black text-base sm:text-lg text-slate-800 flex items-center gap-2">
+                        <span class="w-2.5 h-6 bg-blue-600 rounded-full inline-block"></span>
+                        人體微觀生理機制動態模擬
+                    </h2>
+                    <!-- 圖例說明 -->
+                    <div class="flex flex-wrap items-center gap-3 text-xs font-bold bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200">
+                        <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-amber-400 border border-amber-600 inline-block"></span>葡萄糖</span>
+                        <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-sm bg-sky-500 inline-block"></span>胰島素</span>
+                        <span class="flex items-center gap-1"><span class="w-3 h-3 rotate-45 bg-orange-500 inline-block"></span>升糖素</span>
+                        <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-purple-600 inline-block"></span>肝糖</span>
+                    </div>
+                </div>
+
+                <!-- 互動模擬 Canvas 容器 -->
+                <div id="simContainer" class="relative w-full flex-1 min-h-[340px] sm:min-h-[390px] bg-slate-900 rounded-xl overflow-hidden border-2 border-slate-300">
+                    <canvas id="bioCanvas" class="block w-full h-full"></canvas>
+
+                    <!-- 左下角：肝糖儲備量條浮動面板 -->
+                    <div class="absolute bottom-3 right-3 bg-slate-900/85 backdrop-blur-sm border border-purple-400/40 rounded-xl p-2.5 w-48 sm:w-56 text-white shadow-lg">
+                        <div class="flex justify-between items-center text-xs font-bold mb-1">
+                            <span class="text-purple-300 flex items-center gap-1">
+                                <span>🧬</span> 肝臟「肝糖」儲備量
+                            </span>
+                            <span id="glycogenPercentText" class="text-amber-300 font-black">60%</span>
+                        </div>
+                        <div class="w-full h-3 bg-slate-700 rounded-full overflow-hidden p-0.5">
+                            <div id="glycogenBar" class="h-full bg-gradient-to-r from-purple-500 to-fuchsia-400 rounded-full transition-all duration-300" style="width: 60%;"></div>
+                        </div>
+                        <div id="glycogenStatus" class="text-[11px] text-slate-300 mt-1 text-right">儲備充足（可分解供能）</div>
+                    </div>
+
+                    <!-- 考題小提示浮動徽章（當使用腎上腺素或教師模式開啟時顯示） -->
+                    <div id="examTipBadge" class="hidden absolute top-3 left-3 max-w-[260px] sm:max-w-xs bg-rose-950/90 backdrop-blur-sm border border-rose-400 text-rose-100 rounded-xl p-2.5 text-xs shadow-lg">
+                        <div class="font-black text-rose-300 mb-0.5 flex items-center gap-1">
+                            <span>💡</span> 國中會考必考觀念：
+                        </div>
+                        <p id="examTipText" class="leading-relaxed">緊急或緊張時，<strong>腎上腺素</strong>分泌增加，會促使肝糖快速分解為葡萄糖，使血糖升高以應付危機！</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 3. 即時血糖濃度儀表板與動態折線圖 (佔 5 欄) -->
+            <section class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200 p-3 sm:p-4 flex flex-col justify-between gap-3">
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <h2 class="font-black text-base sm:text-lg text-slate-800 flex items-center gap-2">
+                            <span class="w-2.5 h-6 bg-emerald-500 rounded-full inline-block"></span>
+                            即時血糖濃度監測
+                        </h2>
+                        <span class="text-xs font-bold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-lg">正常恆定：80～110 mg/dL</span>
+                    </div>
+
+                    <!-- 數字儀表板卡片 -->
+                    <div id="glucoseCard" class="rounded-xl p-3.5 border-2 border-emerald-400 bg-emerald-50/70 transition-colors duration-300 flex items-center justify-between">
+                        <div>
+                            <div class="text-xs font-bold text-slate-500 mb-0.5">目前血液葡萄糖濃度</div>
+                            <div class="flex items-baseline gap-1.5">
+                                <span id="glucoseValue" class="text-4xl sm:text-5xl font-black tracking-tight text-emerald-700">95</span>
+                                <span class="text-sm font-bold text-slate-600">mg/dL</span>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <span id="glucoseStatusBadge" class="inline-block px-3 py-1 rounded-full text-xs sm:text-sm font-black bg-emerald-600 text-white shadow-sm">
+                                恆定正常範圍
+                            </span>
+                            <div id="activeHormoneText" class="text-xs font-bold text-slate-600 mt-1.5">
+                                激素狀態：基礎微量平衡
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 動態折線圖 Canvas 容器 -->
+                <div class="flex-1 flex flex-col min-h-[210px]">
+                    <div class="flex items-center justify-between text-xs font-bold text-slate-500 mb-1">
+                        <span>血糖濃度變化曲線（負回饋調節）</span>
+                        <span class="flex items-center gap-2">
+                            <span class="inline-block w-3 h-2 bg-emerald-200 border border-emerald-400"></span> 正常恆定區間
+                        </span>
+                    </div>
+                    <div id="chartContainer" class="relative w-full flex-1 bg-slate-50 rounded-xl border border-slate-200 overflow-hidden">
+                        <canvas id="chartCanvas" class="block w-full h-full"></canvas>
+                    </div>
+                </div>
+
+                <!-- 激素分泌量即時長條比較 -->
+                <div class="grid grid-cols-2 gap-2.5 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+                    <div>
+                        <div class="flex justify-between text-xs font-bold mb-1">
+                            <span class="text-sky-700">胰島素分泌量</span>
+                            <span id="insulinLevelText" class="text-sky-700">低 (基礎)</span>
+                        </div>
+                        <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+                            <div id="insulinBar" class="h-full bg-sky-500 rounded-full transition-all duration-300" style="width: 15%;"></div>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs font-bold mb-1">
+                            <span class="text-orange-700">升糖素分泌量</span>
+                            <span id="glucagonLevelText" class="text-orange-700">低 (基礎)</span>
+                        </div>
+                        <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+                            <div id="glucagonBar" class="h-full bg-orange-500 rounded-full transition-all duration-300" style="width: 15%;"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- 5. 即時步驟解說字幕條（生理機制逐步高亮） -->
+        <section id="teacherPanel" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-3 sm:p-4 transition-all">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                <h3 class="font-black text-sm sm:text-base text-slate-800 flex items-center gap-2">
+                    <span class="bg-amber-100 text-amber-800 px-2 py-0.5 rounded-md text-xs font-black">生理步驟追蹤</span>
+                    <span id="pathwayTitle" class="text-blue-800">目前狀態：血糖維持恆定平衡</span>
+                </h3>
+                <span class="text-xs text-slate-500 font-medium">觀察下方步驟如何形成「負回饋調節」</span>
+            </div>
+
+            <!-- 四步驟卡片列 -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                <div id="step1" class="step-card rounded-xl border-2 border-slate-200 p-2.5 bg-slate-50">
+                    <div class="text-xs font-black text-slate-400 mb-0.5">步驟 1：刺激發生</div>
+                    <div id="step1Text" class="text-xs sm:text-sm font-bold text-slate-700">細胞正常進行呼吸作用，消耗適量葡萄糖。</div>
+                </div>
+                <div id="step2" class="step-card rounded-xl border-2 border-slate-200 p-2.5 bg-slate-50">
+                    <div class="text-xs font-black text-slate-400 mb-0.5">步驟 2：內分泌腺偵測</div>
+                    <div id="step2Text" class="text-xs sm:text-sm font-bold text-slate-700">「胰島」偵測到血液中葡萄糖濃度穩定（80～110 mg/dL）。</div>
+                </div>
+                <div id="step3" class="step-card rounded-xl border-2 border-slate-200 p-2.5 bg-slate-50">
+                    <div class="text-xs font-black text-slate-400 mb-0.5">步驟 3：血液運輸激素</div>
+                    <div id="step3Text" class="text-xs sm:text-sm font-bold text-slate-700">胰島僅分泌微量胰島素與升糖素，經由「血液」運輸。</div>
+                </div>
+                <div id="step4" class="step-card rounded-xl border-2 border-slate-200 p-2.5 bg-slate-50">
+                    <div class="text-xs font-black text-slate-400 mb-0.5">步驟 4：目標器官反應</div>
+                    <div id="step4Text" class="text-xs sm:text-sm font-bold text-slate-700">肝臟肝糖合成與分解速率維持動態平衡，血糖穩定！</div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- 隨堂快問快答彈窗 (Modal) -->
+    <div id="quizModal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+            <!-- Modal 標題 -->
+            <div class="bg-gradient-to-r from-emerald-700 to-teal-700 text-white px-5 py-4 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <span class="text-2xl">📝</span>
+                    <div>
+                        <h3 class="font-black text-lg">國中生物隨堂快問快答</h3>
+                        <p class="text-xs text-emerald-100">檢核血糖恆定與激素作用的核心觀念（共 3 題）</p>
+                    </div>
+                </div>
+                <button id="closeQuizBtn" class="bg-white/20 hover:bg-white/30 rounded-lg p-1.5 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Modal 題目內容區 -->
+            <div id="quizContent" class="p-5 overflow-y-auto space-y-5 flex-1">
+                <!-- 題目將由 JS 動態生成 -->
+            </div>
+
+            <!-- Modal 底部按鈕 -->
+            <div class="bg-slate-50 px-5 py-3 border-t border-slate-200 flex justify-between items-center">
+                <span id="quizScoreText" class="text-sm font-black text-emerald-700">請點擊選項作答！</span>
+                <div class="flex gap-2">
+                    <button id="resetQuizBtn" class="px-4 py-2 rounded-xl text-sm font-bold bg-slate-200 hover:bg-slate-300 text-slate-700 transition">重新作答</button>
+                    <button id="closeQuizBtnBottom" class="px-4 py-2 rounded-xl text-sm font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">返回模擬器</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * ============================================================================
+         * 國中生物互動模擬器：人體血糖的恆定機制
+         * 核心架構：
+         * 1. 生理狀態引擎 (Simulation State)：追蹤血糖濃度 (mg/dL)、肝糖儲備量 (%)、
+         *    胰島素/升糖素/腎上腺素分泌強度，並透過負回饋演算法自動調節回 95 mg/dL。
+         * 2. 微觀視覺動畫 (bioCanvas)：繪製三大區域（胰島、血管循環、肝臟與細胞），
+         *    並動態生成紅血球、葡萄糖分子、胰島素、升糖素粒子與肝糖分子鏈。
+         * 3. 即時血糖曲線圖 (chartCanvas)：繪製動態滾動折線與正常恆定區間色塊。
+         * ============================================================================
+         */
+
+        // --- 1. 系統狀態變數 ---
+        const state = {
+            glucose: 95,             // 當前血糖濃度 (mg/dL)，正常範圍 80~110
+            targetBaseline: 95,      // 恆定目標值
+            glycogen: 60,            // 肝臟肝糖儲備量 (0 ~ 100%)
+            insulinSecreting: 0.15,  // 胰島素分泌強度 (0.1 ~ 1.0)
+            glucagonSecreting: 0.15, // 升糖素分泌強度 (0.1 ~ 1.0)
+            adrenalineActive: 0,     // 腎上腺素作用剩餘時間 (秒)
+            recentAction: 'normal',  // 最近觸發的事件: 'normal' | 'eat' | 'exercise' | 'adrenaline'
+            actionTimer: 0,          // 事件提示維持計時器
+            history: [],             // 血糖歷史紀錄陣列 (用於折線圖)
+            maxHistory: 160,         // 折線圖最大數據點數
+            teacherMode: true        // 是否顯示詳細解說提示
+        };
+
+        // 初始化歷史數據為平穩的 95 mg/dL
+        for (let i = 0; i < state.maxHistory; i++) {
+            state.history.push(95);
+        }
+
+        // --- 2. 粒子系統 (微觀動畫物件) ---
+        const particles = {
+            rbcs: [],        // 紅血球
+            glucoses: [],    // 血液中的葡萄糖分子
+            hormones: [],    // 運送中的胰島素(藍) / 升糖素(橘) / 腎上腺素(紅)
+            glycogenLinks: [] // 肝臟內部的肝糖分子鏈視覺節點
+        };
+
+        // --- 3. DOM 元素參照 ---
+        const bioCanvas = document.getElementById('bioCanvas');
+        const bioCtx = bioCanvas.getContext('2d');
+        const chartCanvas = document.getElementById('chartCanvas');
+        const chartCtx = chartCanvas.getContext('2d');
+
+        const ui = {
+            glucoseValue: document.getElementById('glucoseValue'),
+            glucoseCard: document.getElementById('glucoseCard'),
+            glucoseStatusBadge: document.getElementById('glucoseStatusBadge'),
+            activeHormoneText: document.getElementById('activeHormoneText'),
+            glycogenBar: document.getElementById('glycogenBar'),
+            glycogenPercentText: document.getElementById('glycogenPercentText'),
+            glycogenStatus: document.getElementById('glycogenStatus'),
+            insulinBar: document.getElementById('insulinBar'),
+            insulinLevelText: document.getElementById('insulinLevelText'),
+            glucagonBar: document.getElementById('glucagonBar'),
+            glucagonLevelText: document.getElementById('glucagonLevelText'),
+            pathwayTitle: document.getElementById('pathwayTitle'),
+            step1: document.getElementById('step1'),
+            step2: document.getElementById('step2'),
+            step3: document.getElementById('step3'),
+            step4: document.getElementById('step4'),
+            step1Text: document.getElementById('step1Text'),
+            step2Text: document.getElementById('step2Text'),
+            step3Text: document.getElementById('step3Text'),
+            step4Text: document.getElementById('step4Text'),
+            examTipBadge: document.getElementById('examTipBadge'),
+            examTipText: document.getElementById('examTipText'),
+            teacherPanel: document.getElementById('teacherPanel')
+        };
+
+        // --- 4. Canvas 響應式尺寸調整 ---
+        function resizeCanvases() {
+            const simRect = document.getElementById('simContainer').getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            bioCanvas.width = simRect.width * dpr;
+            bioCanvas.height = simRect.height * dpr;
+            bioCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            const chartRect = document.getElementById('chartContainer').getBoundingClientRect();
+            chartCanvas.width = chartRect.width * dpr;
+            chartCanvas.height = chartRect.height * dpr;
+            chartCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        // 初始化背景紅血球與葡萄糖粒子
+        function initParticles() {
+            particles.rbcs = [];
+            particles.glucoses = [];
+            particles.hormones = [];
+
+            const w = bioCanvas.clientWidth || 600;
+            const h = bioCanvas.clientHeight || 380;
+            const vesselTop = h * 0.36;
+            const vesselBottom = h * 0.64;
+
+            // 生成 14 顆紅血球在血管中流動
+            for (let i = 0; i < 14; i++) {
+                particles.rbcs.push({
+                    x: Math.random() * w,
+                    y: vesselTop + 14 + Math.random() * (vesselBottom - vesselTop - 28),
+                    vx: 0.7 + Math.random() * 0.5,
+                    radius: 11 + Math.random() * 3,
+                    angle: Math.random() * Math.PI
+                });
+            }
+
+            // 根據初始血糖生成葡萄糖粒子
+            syncGlucoseParticles(w, vesselTop, vesselBottom);
+        }
+
+        // 同步血管中葡萄糖顆粒數量與當前血糖濃度成正比
+        function syncGlucoseParticles(w, vesselTop, vesselBottom) {
+            // 每 5 mg/dL 大約對應 1 顆視覺葡萄糖分子
+            const targetCount = Math.max(4, Math.min(55, Math.round(state.glucose / 4.5)));
+            while (particles.glucoses.length < targetCount) {
+                particles.glucoses.push({
+                    x: Math.random() * w,
+                    y: vesselTop + 10 + Math.random() * (vesselBottom - vesselTop - 20),
+                    vx: 0.9 + Math.random() * 0.6,
+                    vy: (Math.random() - 0.5) * 0.4,
+                    phase: Math.random() * Math.PI * 2
+                });
+            }
+            while (particles.glucoses.length > targetCount) {
+                particles.glucoses.pop();
+            }
+        }
+
+        // --- 5. 使用者互動事件處理 ---
+
+        // 動作 1：吃大餐（進食）
+        document.getElementById('btnEat').addEventListener('click', () => {
+            state.glucose = Math.min(220, state.glucose + 48);
+            state.recentAction = 'eat';
+            state.actionTimer = 6.0;
+            state.adrenalineActive = 0;
+            showExamTip('進食後，食物中的澱粉在<strong>小腸</strong>被分解為<strong>葡萄糖</strong>並吸收進入血液，導致血糖大幅上升！');
+            spawnBurstGlucose();
+        });
+
+        // 動作 2：劇烈運動 / 飢餓消耗
+        document.getElementById('btnExercise').addEventListener('click', () => {
+            state.glucose = Math.max(42, state.glucose - 36);
+            state.recentAction = 'exercise';
+            state.actionTimer = 6.0;
+            state.adrenalineActive = 0;
+            showExamTip('運動時，肌肉細胞需要大量能量，加速進行<strong>呼吸作用</strong>消耗血液中的葡萄糖，使血糖下降！');
+        });
+
+        // 動作 3：緊張 / 腎上腺素分泌
+        document.getElementById('btnAdrenaline').addEventListener('click', () => {
+            if (state.glycogen <= 5) {
+                showExamTip('⚠️ 肝臟的<strong>肝糖儲備已耗盡</strong>！即使分泌腎上腺素也無法再分解出更多葡萄糖，請先點擊「吃大餐」補充養分！');
+                return;
+            }
+            state.adrenalineActive = 4.5;
+            state.recentAction = 'adrenaline';
+            state.actionTimer = 6.5;
+            showExamTip('遇到緊急或緊張狀況時，<strong>腎上腺素</strong>分泌增加，促使肝糖快速分解為葡萄糖釋入血液，讓身體獲得爆發力！');
+        });
+
+        // 重置系統
+        document.getElementById('resetBtn').addEventListener('click', () => {
+            state.glucose = 95;
+            state.glycogen = 60;
+            state.insulinSecreting = 0.15;
+            state.glucagonSecreting = 0.15;
+            state.adrenalineActive = 0;
+            state.recentAction = 'normal';
+            state.actionTimer = 0;
+            state.history = Array(state.maxHistory).fill(95);
+            particles.hormones = [];
+            ui.examTipBadge.classList.add('hidden');
+            initParticles();
+        });
+
+        // 教師解說模式切換
+        document.getElementById('teacherModeToggle').addEventListener('change', (e) => {
+            state.teacherMode = e.target.checked;
+            if (state.teacherMode) {
+                ui.teacherPanel.classList.remove('hidden');
+            } else {
+                ui.teacherPanel.classList.add('hidden');
+                ui.examTipBadge.classList.add('hidden');
+            }
+        });
+
+        function showExamTip(htmlText) {
+            if (!state.teacherMode) return;
+            ui.examTipText.innerHTML = htmlText;
+            ui.examTipBadge.classList.remove('hidden');
+        }
+
+        // 進食時在血管左側湧入一批新葡萄糖的視覺效果
+        function spawnBurstGlucose() {
+            const h = bioCanvas.clientHeight || 380;
+            const vesselTop = h * 0.36;
+            const vesselBottom = h * 0.64;
+            for (let i = 0; i < 10; i++) {
+                particles.glucoses.push({
+                    x: Math.random() * 60,
+                    y: vesselTop + 12 + Math.random() * (vesselBottom - vesselTop - 24),
+                    vx: 1.4 + Math.random() * 0.8,
+                    vy: (Math.random() - 0.5) * 0.6,
+                    phase: Math.random() * Math.PI * 2
+                });
+            }
+        }
+
+        // --- 6. 核心生理負回饋調節演算 (每幀更新) ---
+        let lastTime = performance.now();
+        let historyTimer = 0;
+        let hormoneSpawnTimer = 0;
+
+        function updateSimulation(dt) {
+            // 1. 基礎代謝微幅消耗血糖
+            state.glucose -= 0.35 * dt;
+
+            // 2. 腎上腺素緊急作用（優先度最高，強制分解肝糖提升血糖）
+            if (state.adrenalineActive > 0) {
+                state.adrenalineActive -= dt;
+                if (state.glycogen > 2) {
+                    const releaseRate = 11.5 * dt;
+                    state.glucose += releaseRate;
+                    state.glycogen = Math.max(0, state.glycogen - releaseRate * 0.65);
+                }
+            }
+
+            // 3. 胰島偵測血糖並進行負回饋調節
+            if (state.glucose > 105) {
+                // 【高血糖狀態】 -> 胰島分泌大量「胰島素」
+                const excess = state.glucose - 95;
+                state.insulinSecreting = Math.min(1.0, 0.25 + excess / 75);
+                state.glucagonSecreting = Math.max(0.05, 0.15 - excess / 200);
+
+                // 胰島素作用：促使細胞利用葡萄糖 + 肝臟將葡萄糖合成肝糖儲存
+                const dropRate = (3.5 + excess * 0.11) * dt;
+                state.glucose -= dropRate;
+                if (state.glycogen < 100) {
+                    state.glycogen = Math.min(100, state.glycogen + dropRate * 0.55);
+                }
+            } else if (state.glucose < 85) {
+                // 【低血糖狀態】 -> 胰島分泌大量「升糖素」
+                const deficit = 95 - state.glucose;
+                state.glucagonSecreting = Math.min(1.0, 0.25 + deficit / 45);
+                state.insulinSecreting = Math.max(0.05, 0.15 - deficit / 150);
+
+                // 升糖素作用：促使肝臟將肝糖分解成葡萄糖釋放回血液
+                if (state.glycogen > 1) {
+                    const riseRate = (3.2 + deficit * 0.12) * dt;
+                    state.glucose += riseRate;
+                    state.glycogen = Math.max(0, state.glycogen - riseRate * 0.65);
+                } else {
+                    // 肝糖耗盡時，血糖難以自行回升
+                    state.glucose = Math.max(40, state.glucose);
+                }
+            } else {
+                // 【正常恆定區間 85~105】 -> 兩種激素皆維持基礎微量平衡
+                state.insulinSecreting += (0.15 - state.insulinSecreting) * 2 * dt;
+                state.glucagonSecreting += (0.15 - state.glucagonSecreting) * 2 * dt;
+                // 溫和趨向 95
+                state.glucose += (95 - state.glucose) * 0.35 * dt;
+            }
+
+            // 邊界限制
+            state.glucose = Math.max(40, Math.min(240, state.glucose));
+
+            // 更新事件計時器
+            if (state.actionTimer > 0) {
+                state.actionTimer -= dt;
+                if (state.actionTimer <= 0 && state.glucose >= 82 && state.glucose <= 108) {
+                    state.recentAction = 'normal';
+                }
+            }
+
+            // 定期寫入折線圖歷史數據 (每 0.12 秒記錄一筆)
+            historyTimer += dt;
+            if (historyTimer >= 0.12) {
+                historyTimer = 0;
+                state.history.push(state.glucose);
+                if (state.history.length > state.maxHistory) {
+                    state.history.shift();
+                }
+            }
+
+            // 定期從胰島發射激素粒子進入血管與肝臟
+            hormoneSpawnTimer += dt;
+            const spawnInterval = Math.max(0.18, 0.75 - Math.max(state.insulinSecreting, state.glucagonSecreting) * 0.55);
+            if (hormoneSpawnTimer >= spawnInterval) {
+                hormoneSpawnTimer = 0;
+                spawnHormoneParticle();
+            }
+
+            updateParticles(dt);
+            updateDOMInterface();
+        }
+
+        // 從上方「胰島」發射激素粒子到下方「肝臟/細胞」
+        function spawnHormoneParticle() {
+            const w = bioCanvas.clientWidth || 600;
+            const h = bioCanvas.clientHeight || 380;
+            const pancreasX = w * 0.25;
+            const pancreasY = h * 0.22;
+
+            // 決定發射哪種激素
+            if (state.adrenalineActive > 0) {
+                particles.hormones.push({
+                    type: 'adrenaline',
+                    x: w * 0.52 + (Math.random() - 0.5) * 30,
+                    y: h * 0.22,
+                    vx: 0.9 + Math.random() * 0.5,
+                    vy: 1.4 + Math.random() * 0.4,
+                    life: 1.0
+                });
+            }
+
+            if (state.insulinSecreting > 0.25 || Math.random() < state.insulinSecreting) {
+                particles.hormones.push({
+                    type: 'insulin',
+                    x: pancreasX + (Math.random() - 0.5) * 40,
+                    y: pancreasY + 15,
+                    vx: 1.1 + Math.random() * 0.5,
+                    vy: 1.2 + Math.random() * 0.4,
+                    life: 1.0
+                });
+            }
+
+            if (state.glucagonSecreting > 0.25 || Math.random() < state.glucagonSecreting) {
+                particles.hormones.push({
+                    type: 'glucagon',
+                    x: pancreasX + (Math.random() - 0.5) * 40,
+                    y: pancreasY + 15,
+                    vx: 1.1 + Math.random() * 0.5,
+                    vy: 1.2 + Math.random() * 0.4,
+                    life: 1.0
+                });
+            }
+        }
+
+        // 更新所有微觀粒子座標
+        function updateParticles(dt) {
+            const w = bioCanvas.clientWidth || 600;
+            const h = bioCanvas.clientHeight || 380;
+            const vesselTop = h * 0.36;
+            const vesselBottom = h * 0.64;
+
+            syncGlucoseParticles(w, vesselTop, vesselBottom);
+
+            // 更新紅血球
+            for (const rbc of particles.rbcs) {
+                rbc.x += rbc.vx * 60 * dt;
+                rbc.angle += 0.5 * dt;
+                if (rbc.x > w + 20) {
+                    rbc.x = -20;
+                    rbc.y = vesselTop + 14 + Math.random() * (vesselBottom - vesselTop - 28);
+                }
+            }
+
+            // 更新葡萄糖分子
+            for (const g of particles.glucoses) {
+                g.x += g.vx * 60 * dt;
+                g.phase += 3 * dt;
+                g.y += Math.sin(g.phase) * 0.35;
+                if (g.x > w + 10) {
+                    g.x = -10;
+                    g.y = vesselTop + 10 + Math.random() * (vesselBottom - vesselTop - 20);
+                }
+            }
+
+            // 更新激素粒子路徑（從上方腺體穿過血管前往下方肝臟與細胞）
+            for (let i = particles.hormones.length - 1; i >= 0; i--) {
+                const hm = particles.hormones[i];
+                hm.x += hm.vx * 65 * dt;
+                hm.y += hm.vy * 65 * dt;
+                if (hm.y > h * 0.85 || hm.x > w - 20) {
+                    particles.hormones.splice(i, 1);
+                }
+            }
+        }
+
+        // --- 7. 繪製微觀生理機制動畫 (bioCanvas) ---
+        function drawBioAnimation() {
+            const w = bioCanvas.clientWidth;
+            const h = bioCanvas.clientHeight;
+            bioCtx.clearRect(0, 0, w, h);
+
+            // 背景漸層
+            const bgGrad = bioCtx.createLinearGradient(0, 0, 0, h);
+            bgGrad.addColorStop(0, '#0f172a');
+            bgGrad.addColorStop(0.5, '#1e293b');
+            bgGrad.addColorStop(1, '#0f172a');
+            bioCtx.fillStyle = bgGrad;
+            bioCtx.fillRect(0, 0, w, h);
+
+            const vesselTop = h * 0.36;
+            const vesselBottom = h * 0.64;
+
+            // --- 區域 A（左上）：胰島（內分泌腺） ---
+            drawPancreasZone(w, h);
+
+            // --- 區域 A2（右上）：腎上腺（緊急狀況時發光） ---
+            drawAdrenalZone(w, h);
+
+            // --- 區域 B（中間橫向）：血管與血液循環 ---
+            drawBloodVessel(w, h, vesselTop, vesselBottom);
+
+            // --- 區域 C（下方）：肝臟與肌肉細胞（目標器官） ---
+            drawLiverAndCellZone(w, h, vesselBottom);
+
+            // --- 繪製正在傳輸中的激素粒子 ---
+            for (const hm of particles.hormones) {
+                bioCtx.save();
+                bioCtx.translate(hm.x, hm.y);
+                if (hm.type === 'insulin') {
+                    // 胰島素：天藍色方塊/鑰匙頭
+                    bioCtx.fillStyle = '#38bdf8';
+                    bioCtx.shadowColor = '#0284c7';
+                    bioCtx.shadowBlur = 8;
+                    bioCtx.fillRect(-5, -5, 10, 10);
+                    bioCtx.strokeStyle = '#ffffff';
+                    bioCtx.lineWidth = 1.5;
+                    bioCtx.strokeRect(-5, -5, 10, 10);
+                } else if (hm.type === 'glucagon') {
+                    // 升糖素：橘紅色菱形
+                    bioCtx.rotate(Math.PI / 4);
+                    bioCtx.fillStyle = '#fb923c';
+                    bioCtx.shadowColor = '#ea580c';
+                    bioCtx.shadowBlur = 8;
+                    bioCtx.fillRect(-5, -5, 10, 10);
+                    bioCtx.strokeStyle = '#ffffff';
+                    bioCtx.lineWidth = 1.5;
+                    bioCtx.strokeRect(-5, -5, 10, 10);
+                } else {
+                    // 腎上腺素：亮紅閃電圓點
+                    bioCtx.fillStyle = '#f43f5e';
+                    bioCtx.shadowColor = '#e11d48';
+                    bioCtx.shadowBlur = 10;
+                    bioCtx.beginPath();
+                    bioCtx.arc(0, 0, 6, 0, Math.PI * 2);
+                    bioCtx.fill();
+                }
+                bioCtx.restore();
+            }
+        }
+
+        function drawPancreasZone(w, h) {
+            const boxX = 14;
+            const boxY = 12;
+            const boxW = w * 0.44;
+            const boxH = h * 0.27;
+
+            // 外框
+            bioCtx.fillStyle = 'rgba(30, 41, 59, 0.9)';
+            bioCtx.strokeStyle = state.glucose > 110 ? '#38bdf8' : (state.glucose < 80 ? '#fb923c' : '#64748b');
+            bioCtx.lineWidth = 2;
+            roundRect(bioCtx, boxX, boxY, boxW, boxH, 12, true, true);
+
+            // 胰島細胞團插畫
+            const cx = boxX + 36;
+            const cy = boxY + boxH * 0.55;
+            bioCtx.fillStyle = '#f472b6';
+            bioCtx.beginPath();
+            bioCtx.arc(cx - 8, cy - 5, 12, 0, Math.PI * 2);
+            bioCtx.arc(cx + 9, cy - 3, 11, 0, Math.PI * 2);
+            bioCtx.arc(cx, cy + 9, 12, 0, Math.PI * 2);
+            bioCtx.fill();
+
+            // 文字標籤
+            bioCtx.fillStyle = '#f8fafc';
+            bioCtx.font = 'bold 13px "Noto Sans TC", sans-serif';
+            bioCtx.fillText('胰島（內分泌腺）', boxX + 64, boxY + 24);
+
+            bioCtx.font = '11px "Noto Sans TC", sans-serif';
+            if (state.glucose > 108) {
+                bioCtx.fillStyle = '#7dd3fc';
+                bioCtx.fillText('偵測高血糖 ➔ 大量分泌【胰島素】', boxX + 64, boxY + 44);
+            } else if (state.glucose < 82) {
+                bioCtx.fillStyle = '#fdba74';
+                bioCtx.fillText('偵測低血糖 ➔ 大量分泌【升糖素】', boxX + 64, boxY + 44);
+            } else {
+                bioCtx.fillStyle = '#94a3b8';
+                bioCtx.fillText('血糖正常 ➔ 維持基礎微量分泌', boxX + 64, boxY + 44);
+            }
+
+            // 向下導管箭頭指示
+            bioCtx.strokeStyle = 'rgba(148, 163, 184, 0.5)';
+            bioCtx.setLineDash([4, 4]);
+            bioCtx.beginPath();
+            bioCtx.moveTo(boxX + boxW * 0.5, boxY + boxH);
+            bioCtx.lineTo(boxX + boxW * 0.5, h * 0.36);
+            bioCtx.stroke();
+            bioCtx.setLineDash([]);
+        }
+
+        function drawAdrenalZone(w, h) {
+            const boxW = w * 0.44;
+            const boxH = h * 0.27;
+            const boxX = w - boxW - 14;
+            const boxY = 12;
+
+            const isActive = state.adrenalineActive > 0;
+            bioCtx.fillStyle = isActive ? 'rgba(136, 19, 55, 0.65)' : 'rgba(30, 41, 59, 0.75)';
+            bioCtx.strokeStyle = isActive ? '#fb7185' : '#475569';
+            bioCtx.lineWidth = isActive ? 2.5 : 1.5;
+            roundRect(bioCtx, boxX, boxY, boxW, boxH, 12, true, true);
+
+            // 腎上腺小圖示（三角形帽子狀）
+            const cx = boxX + 32;
+            const cy = boxY + boxH * 0.55;
+            bioCtx.fillStyle = isActive ? '#f43f5e' : '#94a3b8';
+            bioCtx.beginPath();
+            bioCtx.moveTo(cx, cy - 14);
+            bioCtx.lineTo(cx + 15, cy + 10);
+            bioCtx.lineTo(cx - 15, cy + 10);
+            bioCtx.closePath();
+            bioCtx.fill();
+
+            bioCtx.fillStyle = isActive ? '#ffe4e6' : '#cbd5e1';
+            bioCtx.font = 'bold 13px "Noto Sans TC", sans-serif';
+            bioCtx.fillText('腎上腺（緊急應變）', boxX + 56, boxY + 24);
+
+            bioCtx.font = '11px "Noto Sans TC", sans-serif';
+            bioCtx.fillStyle = isActive ? '#fda4af' : '#94a3b8';
+            bioCtx.fillText(isActive ? '⚡ 緊急分泌【腎上腺素】升糖！' : '平時待命（緊張時急速分泌）', boxX + 56, boxY + 44);
+        }
+
+        function drawBloodVessel(w, h, top, bottom) {
+            // 血管內壁底色
+            const vGrad = bioCtx.createLinearGradient(0, top, 0, bottom);
+            vGrad.addColorStop(0, '#7f1d1d');
+            vGrad.addColorStop(0.5, '#991b1b');
+            vGrad.addColorStop(1, '#7f1d1d');
+            bioCtx.fillStyle = vGrad;
+            bioCtx.fillRect(0, top, w, bottom - top);
+
+            // 血管上下管壁邊線
+            bioCtx.strokeStyle = '#fca5a5';
+            bioCtx.lineWidth = 3;
+            bioCtx.beginPath();
+            bioCtx.moveTo(0, top);
+            bioCtx.lineTo(w, top);
+            bioCtx.moveTo(0, bottom);
+            bioCtx.lineTo(w, bottom);
+            bioCtx.stroke();
+
+            // 血管區域標籤
+            bioCtx.fillStyle = 'rgba(254, 202, 202, 0.85)';
+            bioCtx.font = 'bold 11px "Noto Sans TC", sans-serif';
+            bioCtx.fillText('🩸 血管（血液循環運輸葡萄糖與激素 ➔）', 14, top + 16);
+
+            // 繪製紅血球
+            for (const rbc of particles.rbcs) {
+                bioCtx.save();
+                bioCtx.translate(rbc.x, rbc.y);
+                bioCtx.rotate(rbc.angle);
+                bioCtx.fillStyle = 'rgba(239, 68, 68, 0.55)';
+                bioCtx.strokeStyle = 'rgba(252, 165, 165, 0.4)';
+                bioCtx.lineWidth = 1.5;
+                bioCtx.beginPath();
+                bioCtx.ellipse(0, 0, rbc.radius, rbc.radius * 0.65, 0, 0, Math.PI * 2);
+                bioCtx.fill();
+                bioCtx.stroke();
+                bioCtx.restore();
+            }
+
+            // 繪製葡萄糖分子（金黃色六角形）
+            for (const g of particles.glucoses) {
+                drawHexagonGlucose(bioCtx, g.x, g.y, 6.5);
+            }
+        }
+
+        function drawLiverAndCellZone(w, h, vesselBottom) {
+            const topY = vesselBottom + 14;
+            const boxH = h - topY - 12;
+
+            // 左側：一般體細胞（消耗葡萄糖產生能量）
+            const cellW = w * 0.36;
+            bioCtx.fillStyle = 'rgba(30, 58, 138, 0.45)';
+            bioCtx.strokeStyle = state.insulinSecreting > 0.35 ? '#38bdf8' : '#3b82f6';
+            bioCtx.lineWidth = 2;
+            roundRect(bioCtx, 14, topY, cellW, boxH, 12, true, true);
+
+            bioCtx.fillStyle = '#dbeafe';
+            bioCtx.font = 'bold 12px "Noto Sans TC", sans-serif';
+            bioCtx.fillText('💪 身體細胞（肌肉等）', 24, topY + 20);
+
+            bioCtx.font = '11px "Noto Sans TC", sans-serif';
+            if (state.insulinSecreting > 0.35) {
+                bioCtx.fillStyle = '#7dd3fc';
+                bioCtx.fillText('🔑 胰島素打開通道，加速吸收利用', 24, topY + 38);
+            } else if (state.recentAction === 'exercise') {
+                bioCtx.fillStyle = '#fde047';
+                bioCtx.fillText('🔥 運動中！大量消耗葡萄糖產能', 24, topY + 38);
+            } else {
+                bioCtx.fillStyle = '#93c5fd';
+                bioCtx.fillText('進行呼吸作用維持基本能量', 24, topY + 38);
+            }
+
+            // 右側：肝臟細胞（葡萄糖 ⇄ 肝糖 轉換倉庫）
+            const liverX = 14 + cellW + 12;
+            const liverW = w - liverX - 14;
+            bioCtx.fillStyle = 'rgba(88, 28, 135, 0.4)';
+            bioCtx.strokeStyle = '#a855f7';
+            bioCtx.lineWidth = 2;
+            roundRect(bioCtx, liverX, topY, liverW, boxH, 12, true, true);
+
+            bioCtx.fillStyle = '#f3e8ff';
+            bioCtx.font = 'bold 12px "Noto Sans TC", sans-serif';
+            bioCtx.fillText('🏭 肝臟（血糖調節倉庫）', liverX + 12, topY + 20);
+
+            // 顯示目前肝臟內部的合成/分解方向
+            bioCtx.font = 'bold 11px "Noto Sans TC", sans-serif';
+            if (state.glucose > 108) {
+                bioCtx.fillStyle = '#38bdf8';
+                bioCtx.fillText('⬇ 胰島素作用：葡萄糖 ➔ 合成【肝糖】儲存', liverX + 12, topY + 38);
+            } else if (state.glucose < 82 || state.adrenalineActive > 0) {
+                bioCtx.fillStyle = '#fb923c';
+                bioCtx.fillText('⬆ 升糖素/腎上腺素：【肝糖】分解 ➔ 葡萄糖', liverX + 12, topY + 38);
+            } else {
+                bioCtx.fillStyle = '#d8b4fe';
+                bioCtx.fillText('⇄ 葡萄糖與肝糖維持動態平衡', liverX + 12, topY + 38);
+            }
+
+            // 視覺化繪製「肝糖分子鏈」（串聯在一起的圓球）
+            const chainCount = Math.ceil((state.glycogen / 100) * 14);
+            const startChainX = liverX + 18;
+            const chainY = topY + boxH - 22;
+            for (let i = 0; i < chainCount; i++) {
+                const gx = startChainX + i * 11;
+                if (gx > liverX + liverW - 185) break; // 避開右下角浮動儲備條
+                bioCtx.fillStyle = '#c084fc';
+                bioCtx.strokeStyle = '#6b21a8';
+                bioCtx.lineWidth = 1.5;
+                bioCtx.beginPath();
+                bioCtx.arc(gx, chainY + (i % 2 === 0 ? -3 : 3), 5.5, 0, Math.PI * 2);
+                bioCtx.fill();
+                bioCtx.stroke();
+            }
+        }
+
+        // 輔助繪圖：六角形葡萄糖
+        function drawHexagonGlucose(ctx, x, y, r) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.fillStyle = '#fbbf24';
+            ctx.strokeStyle = '#b45309';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            for (let i = 0; i < 6; i++) {
+                const angle = (Math.PI / 3) * i;
+                const px = Math.cos(angle) * r;
+                const py = Math.sin(angle) * r;
+                if (i === 0) ctx.moveTo(px, py);
+                else ctx.lineTo(px, py);
+            }
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        // 輔助繪圖：圓角矩形
+        function roundRect(ctx, x, y, width, height, radius, fill, stroke) {
+            ctx.beginPath();
+            ctx.moveTo(x + radius, y);
+            ctx.lineTo(x + width - radius, y);
+            ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+            ctx.lineTo(x + width, y + height - radius);
+            ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+            ctx.lineTo(x + radius, y + height);
+            ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+            ctx.lineTo(x, y + radius);
+            ctx.quadraticCurveTo(x, y, x + radius, y);
+            ctx.closePath();
+            if (fill) ctx.fill();
+            if (stroke) ctx.stroke();
+        }
+
+        // --- 8. 繪製即時滾動血糖折線圖 (chartCanvas) ---
+        function drawGlucoseChart() {
+            const w = chartCanvas.clientWidth;
+            const h = chartCanvas.clientHeight;
+            chartCtx.clearRect(0, 0, w, h);
+
+            const padLeft = 36;
+            const padRight = 12;
+            const padTop = 14;
+            const padBottom = 18;
+            const plotW = w - padLeft - padRight;
+            const plotH = h - padTop - padBottom;
+
+            const minVal = 40;
+            const maxVal = 220;
+            const valToY = (v) => padTop + plotH - ((v - minVal) / (maxVal - minVal)) * plotH;
+
+            // 1. 繪製正常恆定區間 (80 ~ 110 mg/dL) 綠色背景帶
+            const y110 = valToY(110);
+            const y80 = valToY(80);
+            chartCtx.fillStyle = 'rgba(16, 185, 129, 0.16)';
+            chartCtx.fillRect(padLeft, y110, plotW, y80 - y110);
+
+            // 2. 繪製水平參考線與 Y 軸刻度
+            const ticks = [
+                { val: 180, label: '180', color: '#cbd5e1', dash: [2, 2] },
+                { val: 120, label: '120', color: '#f87171', dash: [4, 4] },
+                { val: 110, label: '110', color: '#10b981', dash: [] },
+                { val: 80,  label: '80',  color: '#10b981', dash: [] },
+                { val: 70,  label: '70',  color: '#60a5fa', dash: [4, 4] }
+            ];
+
+            chartCtx.font = 'bold 10px "Noto Sans TC", sans-serif';
+            chartCtx.textAlign = 'right';
+            chartCtx.textBaseline = 'middle';
+
+            for (const t of ticks) {
+                const y = valToY(t.val);
+                chartCtx.strokeStyle = t.color;
+                chartCtx.lineWidth = 1;
+                chartCtx.setLineDash(t.dash);
+                chartCtx.beginPath();
+                chartCtx.moveTo(padLeft, y);
+                chartCtx.lineTo(w - padRight, y);
+                chartCtx.stroke();
+
+                chartCtx.fillStyle = '#64748b';
+                chartCtx.fillText(t.label, padLeft - 5, y);
+            }
+            chartCtx.setLineDash([]);
+
+            // 3. 繪製血糖濃度歷史折線
+            if (state.history.length > 1) {
+                chartCtx.lineWidth = 3;
+                chartCtx.lineJoin = 'round';
+                chartCtx.lineCap = 'round';
+                chartCtx.beginPath();
+
+                for (let i = 0; i < state.history.length; i++) {
+                    const x = padLeft + (i / (state.maxHistory - 1)) * plotW;
+                    const y = valToY(state.history[i]);
+                    if (i === 0) chartCtx.moveTo(x, y);
+                    else chartCtx.lineTo(x, y);
+                }
+
+                // 根據目前血糖顏色改變線條色彩
+                if (state.glucose > 120) chartCtx.strokeStyle = '#ef4444';
+                else if (state.glucose < 70) chartCtx.strokeStyle = '#2563eb';
+                else chartCtx.strokeStyle = '#059669';
+
+                chartCtx.stroke();
+
+                // 繪製最新端點圓點
+                const lastX = padLeft + plotW;
+                const lastY = valToY(state.history[state.history.length - 1]);
+                chartCtx.fillStyle = chartCtx.strokeStyle;
+                chartCtx.beginPath();
+                chartCtx.arc(lastX, lastY, 4.5, 0, Math.PI * 2);
+                chartCtx.fill();
+                chartCtx.strokeStyle = '#ffffff';
+                chartCtx.lineWidth = 1.5;
+                chartCtx.stroke();
+            }
+        }
+
+        // --- 9. 更新介面數字與解說字幕條 ---
+        function updateDOMInterface() {
+            const gVal = Math.round(state.glucose);
+            ui.glucoseValue.textContent = gVal;
+
+            // 更新血糖狀態卡片配色與警告提示
+            ui.glucoseCard.classList.remove('alert-pulse', 'border-emerald-400', 'bg-emerald-50/70', 'border-red-500', 'bg-red-50', 'border-amber-400', 'bg-amber-50', 'border-blue-500', 'bg-blue-50');
+            ui.glucoseValue.classList.remove('text-emerald-700', 'text-red-600', 'text-amber-600', 'text-blue-700');
+
+            if (gVal > 120) {
+                ui.glucoseCard.classList.add('border-red-500', 'bg-red-50', 'alert-pulse');
+                ui.glucoseValue.classList.add('text-red-600');
+                ui.glucoseStatusBadge.className = 'inline-block px-3 py-1 rounded-full text-xs sm:text-sm font-black bg-red-600 text-white shadow-sm';
+                ui.glucoseStatusBadge.textContent = '⚠️ 血糖過高 (>120)';
+                ui.activeHormoneText.textContent = '調節中：胰島素大量分泌！';
+            } else if (gVal > 110) {
+                ui.glucoseCard.classList.add('border-amber-400', 'bg-amber-50');
+                ui.glucoseValue.classList.add('text-amber-600');
+                ui.glucoseStatusBadge.className = 'inline-block px-3 py-1 rounded-full text-xs sm:text-sm font-black bg-amber-500 text-white shadow-sm';
+                ui.glucoseStatusBadge.textContent = '血糖略高（下降調節中）';
+                ui.activeHormoneText.textContent = '調節中：胰島素增加分泌';
+            } else if (gVal < 70) {
+                ui.glucoseCard.classList.add('border-blue-500', 'bg-blue-50', 'alert-pulse');
+                ui.glucoseValue.classList.add('text-blue-700');
+                ui.glucoseStatusBadge.className = 'inline-block px-3 py-1 rounded-full text-xs sm:text-sm font-black bg-blue-600 text-white shadow-sm';
+                ui.glucoseStatusBadge.textContent = '⚠️ 血糖過低 (<70)';
+                ui.activeHormoneText.textContent = '調節中：升糖素大量分泌！';
+            } else if (gVal < 80) {
+                ui.glucoseCard.classList.add('border-amber-400', 'bg-amber-50');
+                ui.glucoseValue.classList.add('text-amber-600');
+                ui.glucoseStatusBadge.className = 'inline-block px-3 py-1 rounded-full text-xs sm:text-sm font-black bg-amber-500 text-white shadow-sm';
+                ui.glucoseStatusBadge.textContent = '血糖略低（回升調節中）';
+                ui.activeHormoneText.textContent = '調節中：升糖素增加分泌';
+            } else {
+                ui.glucoseCard.classList.add('border-emerald-400', 'bg-emerald-50/70');
+                ui.glucoseValue.classList.add('text-emerald-700');
+                ui.glucoseStatusBadge.className = 'inline-block px-3 py-1 rounded-full text-xs sm:text-sm font-black bg-emerald-600 text-white shadow-sm';
+                ui.glucoseStatusBadge.textContent = '✓ 恆定正常範圍';
+                ui.activeHormoneText.textContent = state.adrenalineActive > 0 ? '⚡ 腎上腺素作用中！' : '激素狀態：基礎微量平衡';
+            }
+
+            // 更新肝糖儲備量條
+            const glyPct = Math.round(state.glycogen);
+            ui.glycogenBar.style.width = `${glyPct}%`;
+            ui.glycogenPercentText.textContent = `${glyPct}%`;
+            if (glyPct <= 10) {
+                ui.glycogenStatus.textContent = '⚠️ 肝糖即將耗盡！請進食補充';
+                ui.glycogenStatus.className = 'text-[11px] text-rose-300 font-bold mt-1 text-right';
+            } else if (glyPct >= 90) {
+                ui.glycogenStatus.textContent = '肝臟儲存空間已接近飽和';
+                ui.glycogenStatus.className = 'text-[11px] text-emerald-300 mt-1 text-right';
+            } else {
+                ui.glycogenStatus.textContent = '儲備充足（可隨時調節血糖）';
+                ui.glycogenStatus.className = 'text-[11px] text-slate-300 mt-1 text-right';
+            }
+
+            // 更新胰島素與升糖素分泌條
+            const insPct = Math.round(state.insulinSecreting * 100);
+            const gluPct = Math.round(state.glucagonSecreting * 100);
+            ui.insulinBar.style.width = `${insPct}%`;
+            ui.insulinLevelText.textContent = insPct > 40 ? '高 (大量分泌)' : (insPct > 22 ? '中' : '低 (基礎)');
+            ui.glucagonBar.style.width = `${gluPct}%`;
+            ui.glucagonLevelText.textContent = gluPct > 40 ? '高 (大量分泌)' : (gluPct > 22 ? '中' : '低 (基礎)');
+
+            // 更新下方四步驟生理機制解說卡片
+            updatePathwaySteps(gVal);
+        }
+
+        function updatePathwaySteps(gVal) {
+            const steps = [ui.step1, ui.step2, ui.step3, ui.step4];
+            steps.forEach(s => s.classList.remove('step-active'));
+
+            if (state.adrenalineActive > 0) {
+                ui.pathwayTitle.textContent = '目前路徑：【緊急應變】腎上腺素快速提升血糖';
+                ui.pathwayTitle.className = 'text-rose-700 font-black';
+                ui.step1Text.innerHTML = '大腦感受到緊張或緊急刺激，神經訊號傳至腎上腺。';
+                ui.step2Text.innerHTML = '<span class="text-rose-600">腎上腺</span>立即增加分泌【腎上腺素】。';
+                ui.step3Text.innerHTML = '腎上腺素經由<span class="text-red-600">血液</span>快速運送到肝臟與全身肌肉。';
+                ui.step4Text.innerHTML = '肝臟加速將<span class="text-purple-700">肝糖分解為葡萄糖</span>，使血糖急速升高！';
+                ui.step2.classList.add('step-active');
+                ui.step4.classList.add('step-active');
+            } else if (gVal > 108) {
+                ui.pathwayTitle.textContent = '目前路徑：【降血糖調節】胰島素降低血糖機制';
+                ui.pathwayTitle.className = 'text-sky-700 font-black';
+                ui.step1Text.innerHTML = '進食後小腸吸收大量養分，血液中<span class="text-amber-600">葡萄糖濃度升高</span>。';
+                ui.step2Text.innerHTML = '<span class="text-pink-600">胰島</span>偵測到血糖升高，增加分泌【<span class="text-sky-600">胰島素</span>】。';
+                ui.step3Text.innerHTML = '胰島素經由<span class="text-red-600">血液</span>運送到肝臟與全身細胞。';
+                ui.step4Text.innerHTML = '促進細胞利用葡萄糖，並將多餘葡萄糖轉變為【<span class="text-purple-700">肝糖</span>】儲存，血糖下降！';
+                ui.step2.classList.add('step-active');
+                ui.step4.classList.add('step-active');
+            } else if (gVal < 82) {
+                ui.pathwayTitle.textContent = '目前路徑：【升血糖調節】升糖素提升血糖機制';
+                ui.pathwayTitle.className = 'text-orange-700 font-black';
+                ui.step1Text.innerHTML = '運動或飢餓消耗大量能量，血液中<span class="text-blue-600">葡萄糖濃度降低</span>。';
+                ui.step2Text.innerHTML = '<span class="text-pink-600">胰島</span>偵測到血糖過低，增加分泌【<span class="text-orange-600">升糖素</span>】。';
+                ui.step3Text.innerHTML = '升糖素經由<span class="text-red-600">血液</span>運送到肝臟。';
+                ui.step4Text.innerHTML = '促使肝臟將儲存的【<span class="text-purple-700">肝糖</span>】分解為葡萄糖釋入血液，血糖回升！';
+                ui.step2.classList.add('step-active');
+                ui.step4.classList.add('step-active');
+            } else {
+                ui.pathwayTitle.textContent = '目前路徑：【恆定狀態】胰島素與升糖素維持動態平衡';
+                ui.pathwayTitle.className = 'text-emerald-700 font-black';
+                ui.step1Text.innerHTML = '細胞正常進行呼吸作用，消耗適量葡萄糖。';
+                ui.step2Text.innerHTML = '「胰島」偵測到血液中葡萄糖濃度穩定（80～110 mg/dL）。';
+                ui.step3Text.innerHTML = '胰島僅分泌微量胰島素與升糖素，經由「血液」運輸。';
+                ui.step4Text.innerHTML = '肝臟肝糖合成與分解速率維持動態平衡，血糖穩定！';
+            }
+        }
+
+        // --- 10. 隨堂快問快答題庫與互動邏輯 ---
+        const quizQuestions = [
+            {
+                q: '1. 剛吃完一頓豐盛的午餐後，人體內的激素與血糖會發生什麼變化？',
+                options: [
+                    'A. 胰島素分泌增加，促使肝糖分解成葡萄糖',
+                    'B. 胰島素分泌增加，促使葡萄糖轉變成肝糖儲存',
+                    'C. 升糖素分泌增加，促使細胞加速吸收葡萄糖',
+                    'D. 腎上腺素分泌增加，使血糖維持在正常範圍'
+                ],
+                answer: 1,
+                explanation: '解析：進食後血糖升高，胰島會分泌「胰島素」，促進細胞利用葡萄糖，並將多餘的葡萄糖合成「肝糖」儲存在肝臟與肌肉中，使血糖下降。'
+            },
+            {
+                q: '2. 運動會跑 800 公尺賽跑前，選手站在起跑線上非常緊張，此時體內哪兩種激素都能使血糖升高以應付需求？',
+                options: [
+                    'A. 胰島素、升糖素',
+                    'B. 生長激素、甲狀腺素',
+                    'C. 升糖素、腎上腺素',
+                    'D. 胰島素、腎上腺素'
+                ],
+                answer: 2,
+                explanation: '解析：「升糖素」與「腎上腺素」皆能促使肝臟將肝糖分解成葡萄糖釋放到血液中，使血糖濃度升高。'
+            },
+            {
+                q: '3. 關於人體內分泌激素運輸與作用的敘述，下列何者正確？',
+                options: [
+                    'A. 胰島素是透過專用的導管直接送入肝臟',
+                    'B. 激素需要大量分泌才能引起目標器官的反應',
+                    'C. 糖尿病患者通常是因為體內升糖素分泌過多所致',
+                    'D. 胰島素與升糖素皆是藉由「血液循環」運送到目標器官'
+                ],
+                answer: 3,
+                explanation: '解析：內分泌腺沒有導管，激素一律經由「血液」運輸；激素只需微量即可發揮作用；糖尿病主要是「胰島素」分泌不足或細胞對胰島素不敏感所致。'
+            }
+        ];
+
+        let userAnswers = [null, null, null];
+
+        function renderQuiz() {
+            const container = document.getElementById('quizContent');
+            container.innerHTML = '';
+            quizQuestions.forEach((item, qIdx) => {
+                const qDiv = document.createElement('div');
+                qDiv.className = 'bg-slate-50 rounded-xl p-4 border border-slate-200';
+                
+                let optionsHtml = '';
+                item.options.forEach((opt, oIdx) => {
+                    const selected = userAnswers[qIdx] === oIdx;
+                    const isCorrect = item.answer === oIdx;
+                    let btnClass = 'bg-white hover:bg-blue-50 border-slate-300 text-slate-700';
+
+                    if (userAnswers[qIdx] !== null) {
+                        if (isCorrect) {
+                            btnClass = 'bg-emerald-100 border-emerald-500 text-emerald-900 font-bold';
+                        } else if (selected && !isCorrect) {
+                            btnClass = 'bg-rose-100 border-rose-500 text-rose-900 font-bold';
+                        } else {
+                            btnClass = 'bg-white border-slate-200 text-slate-400';
+                        }
+                    }
+
+                    optionsHtml += `
+                        <button onclick="selectQuizOption(${qIdx}, ${oIdx})" class="w-full text-left px-3.5 py-2.5 rounded-lg border-2 text-sm transition ${btnClass}">
+                            ${opt}
+                        </button>
+                    `;
+                });
+
+                const feedbackHtml = userAnswers[qIdx] !== null ? `
+                    <div class="mt-2.5 p-2.5 rounded-lg text-xs leading-relaxed ${userAnswers[qIdx] === item.answer ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-amber-50 text-amber-900 border border-amber-200'}">
+                        <strong>${userAnswers[qIdx] === item.answer ? '✅ 答對了！' : '❌ 再想一下！'}</strong> ${item.explanation}
+                    </div>
+                ` : '';
+
+                qDiv.innerHTML = `
+                    <div class="font-bold text-slate-800 text-sm sm:text-base mb-2.5">${item.q}</div>
+                    <div class="space-y-2">${optionsHtml}</div>
+                    ${feedbackHtml}
+                `;
+                container.appendChild(qDiv);
+            });
+
+            // 更新總分文字
+            const answeredCount = userAnswers.filter(a => a !== null).length;
+            const correctCount = userAnswers.filter((a, idx) => a === quizQuestions[idx].answer).length;
+            const scoreEl = document.getElementById('quizScoreText');
+            if (answeredCount === 0) {
+                scoreEl.textContent = '請點擊選項作答！';
+            } else {
+                scoreEl.textContent = `已作答 ${answeredCount} / 3 題，答對 ${correctCount} 題！`;
+            }
+        }
+
+        window.selectQuizOption = function(qIdx, oIdx) {
+            userAnswers[qIdx] = oIdx;
+            renderQuiz();
+        };
+
+        document.getElementById('openQuizBtn').addEventListener('click', () => {
+            renderQuiz();
+            document.getElementById('quizModal').classList.remove('hidden');
+        });
+        document.getElementById('closeQuizBtn').addEventListener('click', () => {
+            document.getElementById('quizModal').classList.add('hidden');
+        });
+        document.getElementById('closeQuizBtnBottom').addEventListener('click', () => {
+            document.getElementById('quizModal').classList.add('hidden');
+        });
+        document.getElementById('resetQuizBtn').addEventListener('click', () => {
+            userAnswers = [null, null, null];
+            renderQuiz();
+        });
+
+        // --- 11. 主動畫迴圈啟動 ---
+        function animateLoop(now) {
+            const dt = Math.min(0.05, (now - lastTime) / 1000);
+            lastTime = now;
+
+            updateSimulation(dt);
+            drawBioAnimation();
+            drawGlucoseChart();
+
+            requestAnimationFrame(animateLoop);
+        }
+
+        window.addEventListener('resize', () => {
+            resizeCanvases();
+        });
+
+        window.onload = function() {
+            resizeCanvases();
+            initParticles();
+            lastTime = performance.now();
+            requestAnimationFrame(animateLoop);
+        };
+    </script>
+</body>
+</html>
